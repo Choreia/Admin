@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Choreia Admin — 統合管理ダッシュボード</title>
+<meta name="description" content="Choreiaアプリ群の横断管理・AI分析ダッシュボード">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Admin">
+<meta name="theme-color" content="#1e1e2e">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP",sans-serif;background:#13131d;color:#e0e0e8;line-height:1.6;min-height:100vh;-webkit-tap-highlight-color:transparent}
+.container{max-width:900px;margin:0 auto;padding:16px}
+@media(max-width:900px){.container{padding:12px;padding-bottom:100px}}
+
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.header h1{font-size:1.3em;display:flex;align-items:center;gap:8px;color:#fff}.header h1 span{color:#a78bfa}
+.auth-area{display:flex;align-items:center;gap:8px;font-size:.85em}
+.btn-google{display:inline-flex;align-items:center;gap:8px;padding:8px 16px 8px 12px;background:#fff;color:#3c4043;border:1px solid #dadce0;border-radius:20px;cursor:pointer;font-size:13px;font-weight:500;box-shadow:0 1px 2px rgba(60,64,67,.1)}
+.btn-google:active{background:#eee}
+.btn-google svg{flex-shrink:0;width:18px;height:18px}
+.btn-signout{padding:4px 10px;background:rgba(255,255,255,.1);color:#aaa;border:1px solid rgba(255,255,255,.15);border-radius:6px;cursor:pointer;font-size:.8em;font-family:inherit}
+.user-info{color:#aaa;font-size:.85em}
+
+/* Cards */
+.card{background:#1e1e2e;border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.06)}
+.card h2{font-size:1.05em;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid #a78bfa;display:flex;align-items:center;gap:8px;color:#fff}
+
+/* App grid */
+.app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:20px}
+.app-card{background:#1e1e2e;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:20px 16px;text-align:center;cursor:pointer;transition:all .2s}
+.app-card:hover{border-color:#a78bfa;background:#252538}
+.app-card:active{transform:scale(.97)}
+.app-card .app-icon{font-size:2em;margin-bottom:8px}
+.app-card .app-name{font-size:.9em;font-weight:700;color:#fff;margin-bottom:4px}
+.app-card .app-desc{font-size:.7em;color:#888}
+.app-card .app-status{margin-top:8px;font-size:.7em;padding:3px 10px;border-radius:10px;display:inline-block}
+.app-card .app-status.connected{background:rgba(34,197,94,.15);color:#22c55e}
+.app-card .app-status.not-found{background:rgba(255,255,255,.06);color:#666}
+.app-card .app-status.loading{background:rgba(167,139,250,.15);color:#a78bfa}
+
+/* Stats */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin-bottom:20px}
+.stat{background:#1e1e2e;border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:16px;text-align:center}
+.stat .value{font-size:1.6em;font-weight:800;color:#a78bfa}
+.stat .label{font-size:.7em;color:#888;margin-top:2px}
+
+/* Data sections */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.section-header h2{margin-bottom:0;padding-bottom:0;border-bottom:none}
+
+/* Table */
+.data-table{width:100%;border-collapse:collapse;font-size:.82em}
+.data-table th{text-align:left;padding:10px 12px;background:rgba(255,255,255,.04);color:#888;font-weight:600;font-size:.8em;border-bottom:1px solid rgba(255,255,255,.08);white-space:nowrap}
+.data-table td{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.04);color:#ccc}
+.data-table tr:hover{background:rgba(167,139,250,.05)}
+.data-table .name-cell{font-weight:600;color:#fff}
+
+/* Status badges */
+.badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:.7em;font-weight:600}
+.badge.green{background:rgba(34,197,94,.15);color:#22c55e}
+.badge.yellow{background:rgba(234,179,8,.15);color:#eab308}
+.badge.red{background:rgba(239,68,68,.15);color:#ef4444}
+.badge.blue{background:rgba(59,130,246,.15);color:#3b82f6}
+.badge.purple{background:rgba(167,139,250,.15);color:#a78bfa}
+
+/* AI Chat */
+.ai-chat{margin-top:16px}
+.ai-input-area{display:flex;gap:8px;margin-bottom:16px}
+.ai-input{flex:1;padding:12px 16px;border:2px solid rgba(255,255,255,.1);border-radius:12px;font-size:.95em;font-family:inherit;background:rgba(255,255,255,.04);color:#e0e0e8;resize:none}
+.ai-input:focus{border-color:#a78bfa;outline:none}
+.ai-input::placeholder{color:#555}
+.btn-ai{padding:12px 20px;background:linear-gradient(135deg,#7c3aed,#a78bfa);color:#fff;border:none;border-radius:12px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap}
+.btn-ai:active{opacity:.85}
+.btn-ai:disabled{opacity:.4;cursor:not-allowed}
+
+.ai-presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.ai-preset{padding:6px 14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:20px;color:#aaa;font-size:.78em;cursor:pointer;font-family:inherit;transition:all .15s}
+.ai-preset:hover{border-color:#a78bfa;color:#a78bfa;background:rgba(167,139,250,.1)}
+
+.ai-result{background:rgba(167,139,250,.06);border:1px solid rgba(167,139,250,.15);border-radius:14px;padding:16px 20px;margin-bottom:12px;font-size:.85em;line-height:1.8;color:#d0d0e0}
+.ai-result .ai-result-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:.8em;color:#888}
+.ai-result strong{color:#a78bfa}
+
+/* Tabs */
+.tabs{display:flex;gap:0;margin-bottom:16px;background:#1e1e2e;border-radius:12px;padding:4px;border:1px solid rgba(255,255,255,.06)}
+.tab{flex:1;padding:10px 6px;text-align:center;border:none;background:none;border-radius:8px;font-size:.82em;font-weight:600;font-family:inherit;cursor:pointer;color:#666;transition:all .2s;white-space:nowrap}
+.tab.active{background:#a78bfa;color:#fff}
+
+/* Buttons */
+.btn-primary{display:block;width:100%;padding:14px;border:none;border-radius:14px;font-size:1em;font-weight:700;font-family:inherit;color:#fff;background:linear-gradient(135deg,#7c3aed,#a78bfa);cursor:pointer}
+.btn-primary:active:not(:disabled){opacity:.85}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed}
+.btn-secondary{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border:none;border-radius:10px;font-size:.8em;font-weight:600;font-family:inherit;background:rgba(255,255,255,.08);color:#ccc;cursor:pointer}
+.btn-secondary:active{background:rgba(255,255,255,.12)}
+
+/* Empty / Loading */
+.loading-state{text-align:center;padding:48px 20px;color:#666}
+.spinner{display:inline-block;width:24px;height:24px;border:3px solid rgba(255,255,255,.1);border-top-color:#a78bfa;border-radius:50%;animation:spin .7s linear infinite;margin-bottom:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty-state{text-align:center;padding:40px 20px;color:#666}
+.empty-state .icon{font-size:2.5em;margin-bottom:8px}
+
+/* Setup */
+.drive-list{display:flex;flex-direction:column;gap:6px}
+.drive-item,.folder-item-setup{display:flex;align-items:center;gap:10px;padding:12px 14px;border:2px solid rgba(255,255,255,.1);border-radius:12px;cursor:pointer;color:#ccc}
+.drive-item:active,.folder-item-setup:active{transform:scale(.98)}
+.drive-item.selected,.folder-item-setup.selected{border-color:#a78bfa;background:rgba(167,139,250,.1)}
+.drive-item .icon,.folder-item-setup .icon{font-size:1.2em}
+.drive-item .name,.folder-item-setup .name{font-size:.95em;font-weight:500;flex:1}
+
+/* Toast */
+.toast{position:fixed;top:20px;left:50%;z-index:300;transform:translateX(-50%) translateY(-80px);background:#1e1e2e;color:#fff;padding:10px 20px;border-radius:10px;font-size:.85em;transition:transform .3s ease;pointer-events:none;max-width:90%;text-align:center;border:1px solid rgba(167,139,250,.3)}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* Form */
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:.8em;font-weight:600;color:#888;margin-bottom:4px}
+.form-input{width:100%;padding:10px 14px;border:2px solid rgba(255,255,255,.1);border-radius:10px;font-size:.95em;font-family:inherit;background:rgba(255,255,255,.04);color:#e0e0e8}
+.form-input:focus{border-color:#a78bfa;outline:none}
+
+/* Responsive */
+@media(max-width:600px){
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+  .app-grid{grid-template-columns:repeat(2,1fr)}
+  .data-table th,.data-table td{padding:8px 6px}
+  .hide-mobile{display:none}
+}
+
+.footer-info{text-align:center;padding:16px;font-size:.7em;color:#444}
+
+/* Admin list */
+.admin-item{display:flex;align-items:center;gap:10px;padding:10px 14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);border-radius:10px;font-size:.85em;margin-bottom:6px}
+.admin-item .email{flex:1;color:#ccc;font-weight:500}
+.admin-item .role{font-size:.75em;color:#888}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1><span>Choreia</span> Admin</h1>
+    <div class="auth-area">
+      <div id="auth-out">
+        <button class="btn-google" onclick="handleSignIn()">
+          <svg viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615Z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18Z"/><path fill="#FBBC05" d="M3.964 10.706A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.706V4.962H.957A8.997 8.997 0 0 0 0 9c0 1.452.348 2.827.957 4.038l3.007-2.332Z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.962L3.964 7.294C4.672 5.166 6.656 3.58 9 3.58Z"/></svg>
+          Googleでログイン
+        </button>
+      </div>
+      <div id="auth-in" style="display:none">
+        <span class="user-info" id="user-name"></span>
+        <button class="btn-signout" onclick="handleSignOut()">ログアウト</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Welcome -->
+  <div id="view-welcome">
+    <div style="text-align:center;padding:60px 20px">
+      <div style="font-size:3em;margin-bottom:16px">&#9878;</div>
+      <h2 style="color:#fff;font-size:1.4em;margin-bottom:8px">Choreia Admin</h2>
+      <p style="color:#888;margin-bottom:32px;font-size:.9em">全アプリ横断の管理・AI分析ダッシュボード</p>
+      <button class="btn-google" onclick="handleSignIn()" style="margin:0 auto">
+        <svg viewBox="0 0 18 18" width="18" height="18"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615Z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18Z"/><path fill="#FBBC05" d="M3.964 10.706A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.706V4.962H.957A8.997 8.997 0 0 0 0 9c0 1.452.348 2.827.957 4.038l3.007-2.332Z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.962L3.964 7.294C4.672 5.166 6.656 3.58 9 3.58Z"/></svg>
+        組織アカウントでログイン
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div id="view-loading" style="display:none">
+    <div class="loading-state"><div class="spinner"></div><div>アプリを検出中...</div></div>
+  </div>
+
+  <!-- Setup (Gemini API key) -->
+  <div id="view-setup" style="display:none">
+    <div class="card">
+      <h2>初期設定</h2>
+      <p style="font-size:.9em;color:#888;margin-bottom:16px"><strong id="setup-domain" style="color:#a78bfa"></strong> の Choreia Admin を設定します。</p>
+      <div class="form-group">
+        <label>Gemini APIキー</label>
+        <p style="font-size:.8em;color:#666;margin-bottom:8px">横断AI分析に使用します</p>
+        <input class="form-input" id="setup-gemini-key" type="password" placeholder="AIzaSy...">
+      </div>
+      <button class="btn-primary" id="setup-btn" onclick="confirmSetup()">設定完了</button>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div id="view-main" style="display:none">
+    <div class="tabs">
+      <button class="tab active" id="tab-overview" onclick="switchTab('overview')">概要</button>
+      <button class="tab" id="tab-data" onclick="switchTab('data')">データ</button>
+      <button class="tab" id="tab-ai" onclick="switchTab('ai')">AI分析</button>
+      <button class="tab" id="tab-settings" onclick="switchTab('settings')">設定</button>
+    </div>
+
+    <!-- Overview -->
+    <div id="panel-overview">
+      <div class="app-grid" id="app-grid"></div>
+      <div class="stats-row" id="overview-stats"></div>
+      <div class="card">
+        <h2>&#128200; サマリー</h2>
+        <div id="overview-summary"></div>
+      </div>
+    </div>
+
+    <!-- Data -->
+    <div id="panel-data" style="display:none">
+      <div class="tabs" style="margin-bottom:12px">
+        <button class="tab active" id="dtab-customers" onclick="switchDataTab('customers')">顧客</button>
+        <button class="tab" id="dtab-deals" onclick="switchDataTab('deals')">案件</button>
+        <button class="tab" id="dtab-activities" onclick="switchDataTab('activities')">活動</button>
+        <button class="tab" id="dtab-expenses" onclick="switchDataTab('expenses')">経費</button>
+        <button class="tab" id="dtab-hr" onclick="switchDataTab('hr')">人事</button>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden;overflow-x:auto">
+        <div id="data-table-container"></div>
+      </div>
+    </div>
+
+    <!-- AI Analysis -->
+    <div id="panel-ai" style="display:none">
+      <div class="card">
+        <h2>&#129302; 横断AI分析</h2>
+        <p style="font-size:.85em;color:#888;margin-bottom:16px">全Choreiaアプリのデータを横断してAIが分析します</p>
+        <div class="ai-presets">
+          <button class="ai-preset" onclick="setPreset('overview')">&#128200; 経営サマリー</button>
+          <button class="ai-preset" onclick="setPreset('sales')">&#128176; 売上分析</button>
+          <button class="ai-preset" onclick="setPreset('activity')">&#128203; 活動分析</button>
+          <button class="ai-preset" onclick="setPreset('risk')">&#9888;&#65039; リスク検出</button>
+          <button class="ai-preset" onclick="setPreset('hr')">&#128101; 人事分析</button>
+          <button class="ai-preset" onclick="setPreset('expense')">&#128179; 経費分析</button>
+          <button class="ai-preset" onclick="setPreset('strategy')">&#127919; 戦略提案</button>
+          <button class="ai-preset" onclick="setPreset('kpi')">&#128202; KPIレポート</button>
+        </div>
+        <div class="ai-input-area">
+          <textarea class="ai-input" id="ai-query" rows="2" placeholder="全データを横断して自由に質問..."></textarea>
+          <button class="btn-ai" id="ai-submit" onclick="runAnalysis()">分析</button>
+        </div>
+      </div>
+      <div id="ai-results"></div>
+    </div>
+
+    <!-- Settings -->
+    <div id="panel-settings" style="display:none">
+      <div class="card">
+        <h2>&#9881; 管理設定</h2>
+        <div class="form-group">
+          <label>Gemini APIキー</label>
+          <div style="display:flex;gap:8px">
+            <input class="form-input" id="settings-gemini-key" type="password" style="flex:1">
+            <button class="btn-secondary" onclick="saveGeminiKey()">保存</button>
+          </div>
+        </div>
+        <hr style="border:none;border-top:1px solid rgba(255,255,255,.06);margin:16px 0">
+        <h3 style="font-size:.85em;color:#888;margin-bottom:8px">接続済みアプリ</h3>
+        <div id="settings-apps"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+// ==================== Config ====================
+var CLIENT_ID='595564106580-hsrunbvfacmr23d2jopl462taqilip75.apps.googleusercontent.com';
+var SCOPES='https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/spreadsheets.readonly';
+var CONFIG_FILENAME='choreia-admin-config.json';
+var BLOCKED_DOMAINS=['gmail.com','googlemail.com','yahoo.co.jp','yahoo.com','hotmail.com','outlook.com','outlook.jp','icloud.com','me.com','mac.com','aol.com','protonmail.com','zoho.com','live.com','live.jp','msn.com','nifty.com','biglobe.ne.jp','ocn.ne.jp'];
+
+// App definitions
+var APPS=[
+  {key:'flow',name:'Flow',icon:'\u{1F4C8}',desc:'顧客・取引管理',configFile:'choreia-flow-config.json'},
+  {key:'guide',name:'Guide',icon:'\u{1F4D6}',desc:'社内ルールFAQ',configFile:'choreia-guide-config.json'},
+  {key:'photos',name:'Photos',icon:'\u{1F4F7}',desc:'写真管理',configFile:'choreia-photos-config.json'},
+  {key:'expense',name:'Expense',icon:'\u{1F9FE}',desc:'経費・レシート',configFile:null},
+  {key:'forms',name:'Forms',icon:'\u{1F4CB}',desc:'AIフォーム',configFile:null},
+  {key:'books',name:'Books',icon:'\u{1F4DA}',desc:'経理・税金',configFile:null}
+];
+
+// ==================== State ====================
+var tokenClient=null,accessToken=null;
+var currentUser={email:'',name:'',domain:'',photo:''};
+var adminConfig=null;
+var appData={}; // {flow:{config,customers,deals,activities}, guide:{config}, photos:{config}, expense:{data}}
+
+// ==================== Utility ====================
+function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function escapeAttr(s){return String(s).replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function showToast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},3000);}
+function formatDate(d){if(!d)return '';try{var dt=new Date(d);if(isNaN(dt))return d;return dt.getFullYear()+'/'+(dt.getMonth()+1)+'/'+dt.getDate();}catch(e){return d;}}
+function formatCurrency(n){if(!n&&n!==0)return '';return Number(n).toLocaleString('ja-JP')+'円';}
+function todayStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function parseRows(rows,fields){return rows.map(function(row){var obj={};fields.forEach(function(f,i){obj[f]=row[i]||'';});return obj;});}
+
+async function apiFetch(url,opts){
+  opts=opts||{};opts.headers=opts.headers||{};
+  opts.headers['Authorization']='Bearer '+accessToken;
+  var r=await fetch(url,opts);
+  if(!r.ok){var txt='';try{txt=JSON.stringify(await r.json())}catch(e){}throw new Error('API '+r.status+' '+txt);}
+  return r.json();
+}
+
+// ==================== Auth ====================
+function initGIS(){
+  tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPES,callback:onTokenResponse});
+  var saved=sessionStorage.getItem('choreia_admin_token');
+  if(saved){accessToken=saved;restoreSession();}
+}
+async function restoreSession(){
+  showView('loading');
+  try{
+    var about=await apiFetch('https://www.googleapis.com/drive/v3/about?fields=user');
+    setUser(about.user);
+    if(isBlockedDomain(currentUser.domain)){accessToken=null;sessionStorage.removeItem('choreia_admin_token');showView('welcome');return;}
+    showLoggedIn();await findConfig();
+  }catch(e){accessToken=null;sessionStorage.removeItem('choreia_admin_token');showView('welcome');}
+}
+async function onTokenResponse(resp){
+  if(resp.error){showToast('ログインに失敗しました');return;}
+  accessToken=resp.access_token;sessionStorage.setItem('choreia_admin_token',accessToken);
+  showView('loading');
+  try{
+    var about=await apiFetch('https://www.googleapis.com/drive/v3/about?fields=user');
+    setUser(about.user);
+    if(isBlockedDomain(currentUser.domain)){showToast('組織アカウントでログインしてください');handleSignOut();return;}
+    showLoggedIn();await findConfig();
+  }catch(e){showToast('ログインに問題がありました');showView('welcome');}
+}
+function isBlockedDomain(d){return BLOCKED_DOMAINS.indexOf(d)!==-1;}
+function setUser(u){currentUser.email=u.emailAddress||'';currentUser.name=u.displayName||currentUser.email;currentUser.domain=currentUser.email.split('@')[1]||'';currentUser.photo=u.photoLink||'';}
+function showLoggedIn(){
+  document.getElementById('user-name').textContent=currentUser.name;
+  document.getElementById('auth-out').style.display='none';document.getElementById('auth-in').style.display='flex';
+}
+function handleSignIn(){if(!tokenClient){showToast('準備中');return;}tokenClient.requestAccessToken({prompt:'consent'});}
+function handleSignOut(){
+  if(accessToken)google.accounts.oauth2.revoke(accessToken);
+  accessToken=null;sessionStorage.removeItem('choreia_admin_token');
+  adminConfig=null;appData={};
+  document.getElementById('auth-out').style.display='';document.getElementById('auth-in').style.display='none';
+  showView('welcome');
+}
+
+// ==================== Views ====================
+var currentView='welcome',currentTab='overview',currentDataTab='customers';
+
+function showView(name){
+  currentView=name;
+  ['welcome','loading','setup','main'].forEach(function(v){var el=document.getElementById('view-'+v);if(el)el.style.display=(v===name)?'':'none';});
+}
+function switchTab(tab){
+  currentTab=tab;
+  ['overview','data','ai','settings'].forEach(function(t){
+    var tabEl=document.getElementById('tab-'+t);var panelEl=document.getElementById('panel-'+t);
+    if(tabEl)tabEl.classList.toggle('active',tab===t);
+    if(panelEl)panelEl.style.display=tab===t?'':'none';
+  });
+  if(tab==='overview')renderOverview();
+  if(tab==='data')renderDataTab();
+  if(tab==='settings')renderSettings();
+}
+function switchDataTab(tab){
+  currentDataTab=tab;
+  ['customers','deals','activities','expenses','hr'].forEach(function(t){
+    var el=document.getElementById('dtab-'+t);if(el)el.classList.toggle('active',tab===t);
+  });
+  renderDataTab();
+}
+
+// ==================== Config ====================
+async function findConfig(){
+  try{
+    var data=await apiFetch('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent("name='"+CONFIG_FILENAME+"' and trashed=false")+'&corpora=allDrives&includeItemsFromAllDrives=true&supportsAllDrives=true&fields=files(id)');
+    for(var i=0;i<(data.files||[]).length;i++){
+      try{var c=await apiFetch('https://www.googleapis.com/drive/v3/files/'+data.files[i].id+'?alt=media&supportsAllDrives=true');
+        if(c.domain===currentUser.domain){adminConfig=c;adminConfig.configFileId=data.files[i].id;await discoverApps();showMainView();return;}
+      }catch(e){}
+    }
+  }catch(e){}
+  showSetup();
+}
+function showSetup(){showView('setup');document.getElementById('setup-domain').textContent=currentUser.domain;}
+
+async function confirmSetup(){
+  var btn=document.getElementById('setup-btn');btn.disabled=true;btn.textContent='設定中...';
+  var geminiKey=document.getElementById('setup-gemini-key').value.trim();
+  try{
+    // Find a shared drive to store config
+    var drives=await apiFetch('https://www.googleapis.com/drive/v3/drives?pageSize=10');
+    var driveId=(drives.drives&&drives.drives[0])?drives.drives[0].id:'';
+
+    var cfg={domain:currentUser.domain,admin:currentUser.email,admins:[currentUser.email],geminiApiKey:geminiKey,createdAt:new Date().toISOString()};
+    // Store in first shared drive root
+    var parents=driveId?[driveId]:[];
+    var m=JSON.stringify({name:CONFIG_FILENAME,parents:parents,mimeType:'application/json'});
+    var f=new FormData();f.append('metadata',new Blob([m],{type:'application/json'}));f.append('file',new Blob([JSON.stringify(cfg,null,2)],{type:'application/json'}));
+    var r=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true',{method:'POST',headers:{'Authorization':'Bearer '+accessToken},body:f});
+    if(!r.ok)throw new Error('Save failed');
+    var fl=await r.json();
+    adminConfig=cfg;adminConfig.configFileId=fl.id;
+    await discoverApps();showToast('設定完了！');showMainView();
+  }catch(e){showToast('設定に失敗しました');btn.disabled=false;btn.textContent='設定完了';console.error(e);}
+}
+
+async function saveConfig(){
+  try{
+    var cfg=Object.assign({},adminConfig);delete cfg.configFileId;
+    await fetch('https://www.googleapis.com/upload/drive/v3/files/'+adminConfig.configFileId+'?uploadType=media&supportsAllDrives=true',{
+      method:'PATCH',headers:{'Authorization':'Bearer '+accessToken,'Content-Type':'application/json'},body:JSON.stringify(cfg,null,2)
+    });
+  }catch(e){showToast('設定の保存に失敗しました');}
+}
+
+// ==================== Discover Apps ====================
+async function discoverApps(){
+  var promises=APPS.filter(function(a){return a.configFile;}).map(function(app){
+    return discoverApp(app).catch(function(){});
+  });
+  await Promise.all(promises);
+  // Load Flow data if found
+  if(appData.flow&&appData.flow.config&&appData.flow.config.spreadsheetId){
+    await loadFlowData(appData.flow.config.spreadsheetId);
+    if(appData.flow.config.hrSpreadsheetId)await loadHrData(appData.flow.config.hrSpreadsheetId);
+  }
+  // Load Expense data
+  await discoverExpense();
+}
+
+async function discoverApp(app){
+  try{
+    var data=await apiFetch('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent("name='"+app.configFile+"' and trashed=false")+'&corpora=allDrives&includeItemsFromAllDrives=true&supportsAllDrives=true&fields=files(id)');
+    for(var i=0;i<(data.files||[]).length;i++){
+      try{var c=await apiFetch('https://www.googleapis.com/drive/v3/files/'+data.files[i].id+'?alt=media&supportsAllDrives=true');
+        if(c.domain===currentUser.domain){appData[app.key]={config:c};return;}
+      }catch(e){}
+    }
+  }catch(e){}
+}
+
+async function loadFlowData(ssId){
+  try{
+    var data=await apiFetch('https://sheets.googleapis.com/v4/spreadsheets/'+ssId+'/values:batchGet?ranges='+encodeURIComponent('顧客!A2:J1000')+'&ranges='+encodeURIComponent('案件!A2:K1000')+'&ranges='+encodeURIComponent('活動!A2:H1000'));
+    var ranges=data.valueRanges||[];
+    appData.flow.customers=parseRows(ranges[0]&&ranges[0].values||[],['id','company','contact','department','title','tel','email','address','memo','createdAt']);
+    appData.flow.deals=parseRows(ranges[1]&&ranges[1].values||[],['id','customerId','company','name','status','amount','assignee','startDate','deadline','memo','updatedAt']);
+    appData.flow.deals.forEach(function(d){d.amount=d.amount?Number(d.amount):0;});
+    appData.flow.activities=parseRows(ranges[2]&&ranges[2].values||[],['id','customerId','company','dealId','type','content','assignee','datetime']);
+  }catch(e){console.error('loadFlowData error:',e);}
+}
+
+async function loadHrData(ssId){
+  try{
+    var data=await apiFetch('https://sheets.googleapis.com/v4/spreadsheets/'+ssId+'/values:batchGet?ranges='+encodeURIComponent('評価!A2:L1000')+'&ranges='+encodeURIComponent('評価期間!A2:D100'));
+    var ranges=data.valueRanges||[];
+    appData.flow.hrEvaluations=parseRows(ranges[0]&&ranges[0].values||[],['id','period','name','department','grade','goals','achievement','strength','improvement','score','evaluator','evaluatedAt']);
+    appData.flow.hrPeriods=parseRows(ranges[1]&&ranges[1].values||[],['id','name','startDate','endDate']);
+  }catch(e){console.error('loadHrData error:',e);}
+}
+
+async function discoverExpense(){
+  try{
+    var data=await apiFetch('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent("name='Choreia Expense データ' and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false")+'&corpora=allDrives&includeItemsFromAllDrives=true&supportsAllDrives=true&fields=files(id,name)');
+    var files=data.files||[];
+    if(files.length){
+      appData.expense={config:{spreadsheetId:files[0].id}};
+      var edata=await apiFetch('https://sheets.googleapis.com/v4/spreadsheets/'+files[0].id+'/values/'+encodeURIComponent('経費!A2:H500'));
+      appData.expense.rows=edata.values||[];
+    }
+  }catch(e){console.error('discoverExpense error:',e);}
+}
+
+// ==================== Main View ====================
+function showMainView(){showView('main');switchTab('overview');}
+
+function renderOverview(){
+  // App grid
+  var gh='';
+  APPS.forEach(function(app){
+    var connected=!!appData[app.key];
+    var statusClass=connected?'connected':'not-found';
+    var statusText=connected?'接続済':'未検出';
+    gh+='<div class="app-card" onclick="openApp(\''+app.key+'\')">';
+    gh+='<div class="app-icon">'+app.icon+'</div>';
+    gh+='<div class="app-name">'+app.name+'</div>';
+    gh+='<div class="app-desc">'+app.desc+'</div>';
+    gh+='<div class="app-status '+statusClass+'">'+statusText+'</div>';
+    gh+='</div>';
+  });
+  document.getElementById('app-grid').innerHTML=gh;
+
+  // Stats
+  var flow=appData.flow||{};
+  var customers=flow.customers||[];
+  var deals=flow.deals||[];
+  var activities=flow.activities||[];
+  var hrEvals=flow.hrEvaluations||[];
+  var expenses=appData.expense?appData.expense.rows||[]:[];
+
+  var activeDeals=deals.filter(function(d){return ['lead','proposal','negotiation'].indexOf(d.status)!==-1});
+  var pipeline=activeDeals.reduce(function(s,d){return s+(d.amount||0)},0);
+  var ordered=deals.filter(function(d){return ['ordered','delivered','invoiced','paid'].indexOf(d.status)!==-1}).reduce(function(s,d){return s+(d.amount||0)},0);
+
+  var sh='';
+  sh+='<div class="stat"><div class="value">'+Object.keys(appData).length+'</div><div class="label">接続アプリ</div></div>';
+  sh+='<div class="stat"><div class="value">'+customers.length+'</div><div class="label">顧客数</div></div>';
+  sh+='<div class="stat"><div class="value">'+activeDeals.length+'</div><div class="label">進行中案件</div></div>';
+  sh+='<div class="stat"><div class="value" style="color:#22c55e">'+formatCurrency(pipeline).replace('円','')+'</div><div class="label">パイプライン</div></div>';
+  sh+='<div class="stat"><div class="value">'+formatCurrency(ordered).replace('円','')+'</div><div class="label">受注済み</div></div>';
+  sh+='<div class="stat"><div class="value">'+activities.length+'</div><div class="label">活動記録</div></div>';
+  sh+='<div class="stat"><div class="value">'+hrEvals.length+'</div><div class="label">人事評価</div></div>';
+  sh+='<div class="stat"><div class="value">'+expenses.length+'</div><div class="label">経費件数</div></div>';
+  document.getElementById('overview-stats').innerHTML=sh;
+
+  // Summary
+  var summary='';
+  if(deals.length){
+    summary+='<div style="margin-bottom:12px"><h3 style="font-size:.85em;color:#a78bfa;margin-bottom:6px">案件ステータス</h3><div style="display:flex;flex-wrap:wrap;gap:6px">';
+    var statuses=[{key:'lead',label:'リード'},{key:'proposal',label:'提案中'},{key:'negotiation',label:'交渉中'},{key:'ordered',label:'受注'},{key:'delivered',label:'納品済'},{key:'invoiced',label:'請求済'},{key:'paid',label:'入金済'},{key:'lost',label:'失注'}];
+    statuses.forEach(function(s){
+      var count=deals.filter(function(d){return d.status===s.key}).length;
+      if(count)summary+='<span class="badge purple">'+s.label+': '+count+'</span>';
+    });
+    summary+='</div></div>';
+  }
+  if(activities.length){
+    var thisMonth=todayStr().substring(0,7);
+    var monthActs=activities.filter(function(a){return (a.datetime||'').substring(0,7)===thisMonth});
+    summary+='<div style="font-size:.85em;color:#888">今月の活動: <strong style="color:#fff">'+monthActs.length+'件</strong></div>';
+  }
+  if(!summary)summary='<div class="empty-state"><div class="icon">&#128202;</div><div style="color:#888">アプリを接続するとサマリーが表示されます</div></div>';
+  document.getElementById('overview-summary').innerHTML=summary;
+}
+
+function openApp(key){
+  var urls={flow:'https://choreia.github.io/Flow/',guide:'https://choreia.github.io/Guide/',photos:'https://choreia.github.io/Photos/',expense:'https://choreia.github.io/Expense/',forms:'https://choreia.github.io/Forms/',books:'https://choreia.github.io/Books/'};
+  if(urls[key])window.open(urls[key],'_blank');
+}
+
+// ==================== Data Tab ====================
+function renderDataTab(){
+  var container=document.getElementById('data-table-container');
+  var flow=appData.flow||{};
+
+  if(currentDataTab==='customers'){
+    var list=flow.customers||[];
+    if(!list.length){container.innerHTML='<div class="empty-state" style="padding:32px"><div class="icon">&#128101;</div><div style="color:#888">データなし</div></div>';return;}
+    var h='<table class="data-table"><thead><tr><th>会社名</th><th>担当者</th><th class="hide-mobile">部署</th><th class="hide-mobile">TEL</th><th class="hide-mobile">メール</th><th>登録日</th></tr></thead><tbody>';
+    list.forEach(function(c){
+      h+='<tr><td class="name-cell">'+escapeHtml(c.company)+'</td><td>'+escapeHtml(c.contact)+'</td><td class="hide-mobile">'+escapeHtml(c.department)+'</td><td class="hide-mobile">'+escapeHtml(c.tel)+'</td><td class="hide-mobile">'+escapeHtml(c.email)+'</td><td>'+formatDate(c.createdAt)+'</td></tr>';
+    });
+    container.innerHTML=h+'</tbody></table>';
+  }
+  else if(currentDataTab==='deals'){
+    var list=flow.deals||[];
+    if(!list.length){container.innerHTML='<div class="empty-state" style="padding:32px"><div class="icon">&#128188;</div><div style="color:#888">データなし</div></div>';return;}
+    var h='<table class="data-table"><thead><tr><th>案件名</th><th>顧客</th><th>ステータス</th><th>金額</th><th class="hide-mobile">担当</th><th class="hide-mobile">期限</th></tr></thead><tbody>';
+    list.forEach(function(d){
+      h+='<tr><td class="name-cell">'+escapeHtml(d.name)+'</td><td>'+escapeHtml(d.company)+'</td><td><span class="badge blue">'+escapeHtml(d.status)+'</span></td><td>'+formatCurrency(d.amount)+'</td><td class="hide-mobile">'+escapeHtml(d.assignee)+'</td><td class="hide-mobile">'+formatDate(d.deadline)+'</td></tr>';
+    });
+    container.innerHTML=h+'</tbody></table>';
+  }
+  else if(currentDataTab==='activities'){
+    var list=flow.activities||[];
+    list=list.slice().sort(function(a,b){return (b.datetime||'').localeCompare(a.datetime||'');});
+    if(!list.length){container.innerHTML='<div class="empty-state" style="padding:32px"><div class="icon">&#128221;</div><div style="color:#888">データなし</div></div>';return;}
+    var h='<table class="data-table"><thead><tr><th>日時</th><th>顧客</th><th>種別</th><th>内容</th><th class="hide-mobile">担当</th></tr></thead><tbody>';
+    list.slice(0,100).forEach(function(a){
+      h+='<tr><td>'+formatDate(a.datetime)+'</td><td>'+escapeHtml(a.company)+'</td><td><span class="badge purple">'+escapeHtml(a.type)+'</span></td><td>'+escapeHtml(a.content?a.content.substring(0,50):'')+'</td><td class="hide-mobile">'+escapeHtml(a.assignee)+'</td></tr>';
+    });
+    container.innerHTML=h+'</tbody></table>';
+  }
+  else if(currentDataTab==='expenses'){
+    var rows=(appData.expense&&appData.expense.rows)||[];
+    if(!rows.length){container.innerHTML='<div class="empty-state" style="padding:32px"><div class="icon">&#128179;</div><div style="color:#888">データなし</div></div>';return;}
+    var h='<table class="data-table"><thead><tr><th>日付</th><th>店名</th><th>金額</th><th>カテゴリ</th><th class="hide-mobile">内容</th></tr></thead><tbody>';
+    rows.forEach(function(r){
+      h+='<tr><td>'+escapeHtml(r[0]||'')+'</td><td>'+escapeHtml(r[1]||'')+'</td><td>'+escapeHtml(r[2]||'')+'</td><td>'+escapeHtml(r[3]||'')+'</td><td class="hide-mobile">'+escapeHtml(r[4]||'')+'</td></tr>';
+    });
+    container.innerHTML=h+'</tbody></table>';
+  }
+  else if(currentDataTab==='hr'){
+    var list=(flow.hrEvaluations)||[];
+    if(!list.length){container.innerHTML='<div class="empty-state" style="padding:32px"><div class="icon">&#128101;</div><div style="color:#888">データなし</div></div>';return;}
+    var h='<table class="data-table"><thead><tr><th>氏名</th><th>部署</th><th>スコア</th><th>達成度</th><th class="hide-mobile">強み</th><th class="hide-mobile">評価者</th></tr></thead><tbody>';
+    list.forEach(function(ev){
+      var scoreColor=ev.score>=4?'#22c55e':ev.score>=3?'#eab308':'#ef4444';
+      h+='<tr><td class="name-cell">'+escapeHtml(ev.name)+'</td><td>'+escapeHtml(ev.department)+'</td><td style="color:'+scoreColor+';font-weight:700">'+escapeHtml(ev.score)+'</td><td>'+escapeHtml(ev.achievement?ev.achievement.substring(0,30):'')+'</td><td class="hide-mobile">'+escapeHtml(ev.strength?ev.strength.substring(0,30):'')+'</td><td class="hide-mobile">'+escapeHtml(ev.evaluator)+'</td></tr>';
+    });
+    container.innerHTML=h+'</tbody></table>';
+  }
+}
+
+// ==================== Settings ====================
+function renderSettings(){
+  document.getElementById('settings-gemini-key').value=adminConfig.geminiApiKey||'';
+  var ah='';
+  APPS.forEach(function(app){
+    var connected=!!appData[app.key];
+    ah+='<div class="admin-item"><span>'+app.icon+'</span><span class="email">'+app.name+' — '+app.desc+'</span><span class="badge '+(connected?'green':'')+'"">'+(connected?'接続済':'未検出')+'</span></div>';
+  });
+  document.getElementById('settings-apps').innerHTML=ah;
+}
+
+async function saveGeminiKey(){
+  adminConfig.geminiApiKey=document.getElementById('settings-gemini-key').value.trim();
+  await saveConfig();showToast('保存しました');
+}
+
+// ==================== AI Analysis ====================
+var PRESETS={
+  overview:'全Choreiaアプリのデータを元に、経営サマリーレポートを作成してください:\n1. 事業全体の概況（顧客数、売上、活動量）\n2. 各アプリの利用状況\n3. 注目すべきトレンドや変化\n4. 経営者への提言',
+  sales:'売上・案件データを分析してください:\n1. パイプライン状況（ステータス別件数・金額）\n2. 受注率・失注率\n3. 大型案件のリスク評価\n4. 売上予測と改善アクション',
+  activity:'活動データを分析してください:\n1. 担当者別の活動量・種別の偏り\n2. 顧客別の接触頻度（放置顧客をリストアップ）\n3. 活動と受注の相関\n4. 効率化の提案',
+  risk:'全データからリスクとアラートを検出してください:\n1. 期限超過・長期未更新の案件\n2. 活動が止まっている顧客\n3. 経費の異常値\n4. 人事面のリスク（低スコア、モチベーション低下兆候）\n5. 対応の優先度順にリストアップ',
+  hr:'人事評価データを分析してください:\n1. チーム全体のスコア分布・傾向\n2. 成長している社員 / 伸び悩んでいる社員\n3. 営業実績（案件・活動）と評価の相関\n4. 育成・配置の具体的提案',
+  expense:'経費データを分析してください:\n1. カテゴリ別の支出状況\n2. 月別の推移\n3. 異常値や注意すべき支出\n4. コスト削減の提案',
+  strategy:'全データから中期的な経営戦略を提案してください:\n1. 現在の強み・弱み分析\n2. 顧客ポートフォリオの偏り\n3. 売上拡大のアクションプラン\n4. 組織・人材面の課題と対策\n5. 3ヶ月後・半年後の目標設定',
+  kpi:'全データからKPIレポートを作成してください:\n1. 主要KPI（顧客数、案件数、受注率、平均単価、活動件数）の現状値\n2. 前月比・前期比での変化\n3. 担当者別KPI\n4. 改善が必要なKPIとアクション'
+};
+
+function setPreset(key){document.getElementById('ai-query').value=PRESETS[key]||'';document.getElementById('ai-query').focus();}
+
+function buildFullContext(){
+  var ctx='# Choreia Admin — 全アプリ横断データ\n\n';
+  ctx+='## 日付: '+todayStr()+'\n\n';
+  ctx+='## 接続済みアプリ: '+Object.keys(appData).join(', ')+'\n\n';
+
+  var flow=appData.flow||{};
+  if(flow.customers&&flow.customers.length){
+    ctx+='## 顧客一覧 ('+flow.customers.length+'社)\n';
+    flow.customers.forEach(function(c){ctx+='- '+c.company+' | '+c.contact+' | '+c.department+' '+c.title+' | TEL:'+c.tel+' | Email:'+c.email+' | 登録:'+c.createdAt+(c.memo?' | '+c.memo:'')+'\n';});
+    ctx+='\n';
+  }
+  if(flow.deals&&flow.deals.length){
+    ctx+='## 案件一覧 ('+flow.deals.length+'件)\n';
+    flow.deals.forEach(function(d){ctx+='- '+d.name+' ['+d.status+'] | '+d.company+' | '+d.amount+'円 | 担当:'+d.assignee+' | 開始:'+d.startDate+' | 期限:'+d.deadline+(d.memo?' | '+d.memo:'')+' | 更新:'+d.updatedAt+'\n';});
+    ctx+='\n';
+  }
+  if(flow.activities&&flow.activities.length){
+    var sorted=flow.activities.slice().sort(function(a,b){return (b.datetime||'').localeCompare(a.datetime||'');});
+    ctx+='## 活動履歴 (直近50件/全'+flow.activities.length+'件)\n';
+    sorted.slice(0,50).forEach(function(a){ctx+='- '+a.datetime+' ['+a.type+'] '+a.company+': '+a.content+' ('+a.assignee+')\n';});
+    ctx+='\n';
+  }
+  if(flow.hrEvaluations&&flow.hrEvaluations.length){
+    ctx+='## 人事評価 ('+flow.hrEvaluations.length+'件)\n';
+    flow.hrEvaluations.forEach(function(ev){
+      var pName='';if(flow.hrPeriods)(flow.hrPeriods).forEach(function(p){if(p.id===ev.period)pName=p.name;});
+      ctx+='- '+ev.name+' | '+ev.department+' | 等級:'+ev.grade+' | スコア:'+ev.score+'/5 | 期間:'+pName+' | 目標:'+ev.goals+' | 達成度:'+ev.achievement+' | 強み:'+ev.strength+' | 改善:'+ev.improvement+'\n';
+    });
+    ctx+='\n';
+  }
+  if(appData.expense&&appData.expense.rows&&appData.expense.rows.length){
+    ctx+='## 経費データ ('+appData.expense.rows.length+'件)\n';
+    appData.expense.rows.slice(0,50).forEach(function(r){ctx+='- '+r.join(' | ')+'\n';});
+    ctx+='\n';
+  }
+  return ctx;
+}
+
+async function runAnalysis(){
+  var query=document.getElementById('ai-query').value.trim();
+  if(!query){showToast('質問を入力してください');return;}
+  var apiKey=adminConfig.geminiApiKey;
+  if(!apiKey){showToast('設定からGemini APIキーを登録してください');return;}
+
+  var btn=document.getElementById('ai-submit');btn.disabled=true;btn.textContent='分析中...';
+  var results=document.getElementById('ai-results');
+  var loadingId='ld-'+Date.now();
+  results.insertAdjacentHTML('afterbegin','<div class="ai-result" id="'+loadingId+'"><div class="loading-state" style="padding:20px"><div class="spinner"></div><div>全データを横断分析中...</div></div></div>');
+
+  var ctx=buildFullContext();
+  var prompt=ctx+'\n---\n\n## 質問\n'+query+'\n\n日本語で、具体的な数値や名前を挙げて回答してください。';
+
+  try{
+    var body={contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.3,maxOutputTokens:8192}};
+    var res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+apiKey,{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+    });
+    var loadEl=document.getElementById(loadingId);
+    if(!res.ok){
+      var errTxt='';try{errTxt=JSON.stringify(await res.json())}catch(x){}
+      if(loadEl)loadEl.innerHTML='<div style="color:#ef4444;font-size:.85em">API Error: HTTP '+res.status+'</div>';
+      return;
+    }
+    var data=await res.json();
+    if(!data.candidates||!data.candidates.length){
+      if(loadEl)loadEl.innerHTML='<div style="color:#ef4444;font-size:.85em">回答を得られませんでした</div>';
+      return;
+    }
+    var answer=data.candidates[0].content.parts[0].text;
+    var html=escapeHtml(answer).replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');
+    var now=new Date();var ts=(now.getMonth()+1)+'/'+now.getDate()+' '+now.getHours()+':'+String(now.getMinutes()).padStart(2,'0');
+    if(loadEl)loadEl.innerHTML='<div class="ai-result-header"><span>'+escapeHtml(query.substring(0,60))+'</span><span>'+ts+'</span></div>'+html;
+  }catch(e){
+    var loadEl=document.getElementById(loadingId);
+    if(loadEl)loadEl.innerHTML='<div style="color:#ef4444;font-size:.85em">Error: '+escapeHtml(e.message)+'</div>';
+  }finally{btn.disabled=false;btn.textContent='分析';}
+}
+
+// ==================== Init ====================
+window.addEventListener('load',function(){
+  if(typeof google!=='undefined'&&google.accounts)initGIS();
+  else{var check=setInterval(function(){if(typeof google!=='undefined'&&google.accounts){clearInterval(check);initGIS();}},200);}
+});
+</script>
+</body>
+</html>
