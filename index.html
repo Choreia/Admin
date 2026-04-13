@@ -254,8 +254,16 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP",sans
             <button class="btn-secondary" onclick="saveGeminiKey()">保存</button>
           </div>
         </div>
-        <hr style="border:none;border-top:1px solid rgba(255,255,255,.06);margin:16px 0">
-        <h3 style="font-size:.85em;color:#888;margin-bottom:8px">接続済みアプリ</h3>
+        <hr style="border:none;border-top:1px solid #e8e0d8;margin:16px 0">
+        <h3 style="font-size:.85em;color:#8a7e6e;margin-bottom:8px">Admin 管理者（全体管理者）</h3>
+        <p style="font-size:.78em;color:#b0a698;margin-bottom:8px">Adminアプリに入れる人。各アプリの管理者は各アプリで設定。</p>
+        <div id="admin-list" style="margin-bottom:8px"></div>
+        <div style="display:flex;gap:8px">
+          <input class="form-input" id="admin-add-email" placeholder="メールアドレス" style="flex:1">
+          <button class="btn-secondary" onclick="addGlobalAdmin()">追加</button>
+        </div>
+        <hr style="border:none;border-top:1px solid #e8e0d8;margin:16px 0">
+        <h3 style="font-size:.85em;color:#8a7e6e;margin-bottom:8px">接続済みアプリ</h3>
         <div id="settings-apps"></div>
       </div>
     </div>
@@ -382,7 +390,12 @@ async function findConfig(){
     var data=await apiFetch('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent("name='"+CONFIG_FILENAME+"' and trashed=false")+'&corpora=allDrives&includeItemsFromAllDrives=true&supportsAllDrives=true&fields=files(id)');
     for(var i=0;i<(data.files||[]).length;i++){
       try{var c=await apiFetch('https://www.googleapis.com/drive/v3/files/'+data.files[i].id+'?alt=media&supportsAllDrives=true');
-        if(c.domain===currentUser.domain){adminConfig=c;adminConfig.configFileId=data.files[i].id;await discoverApps();showMainView();return;}
+        if(c.domain===currentUser.domain){
+          adminConfig=c;adminConfig.configFileId=data.files[i].id;
+          var admins=c.admins||[c.admin];
+          if(admins.indexOf(currentUser.email)===-1){showView('welcome');showToast('管理者のみアクセスできます');return;}
+          await discoverApps();showMainView();return;
+        }
       }catch(e){}
     }
   }catch(e){}
@@ -602,6 +615,7 @@ function renderDataTab(){
 // ==================== Settings ====================
 function renderSettings(){
   document.getElementById('settings-gemini-key').value=adminConfig.geminiApiKey||'';
+  renderGlobalAdminList();
   var ah='';
   APPS.forEach(function(app){
     var connected=!!appData[app.key];
@@ -613,6 +627,33 @@ function renderSettings(){
 async function saveGeminiKey(){
   adminConfig.geminiApiKey=document.getElementById('settings-gemini-key').value.trim();
   await saveConfig();showToast('保存しました');
+}
+
+function getGlobalAdmins(){return adminConfig.admins||[adminConfig.admin];}
+function renderGlobalAdminList(){
+  var admins=getGlobalAdmins();var h='';
+  for(var i=0;i<admins.length;i++){
+    h+='<div style="display:flex;align-items:center;gap:8px;padding:6px 10px;background:#f5f0eb;border-radius:8px;margin-bottom:4px;font-size:.85em">';
+    h+='<span style="flex:1">'+admins[i]+'</span>';
+    if(i===0)h+='<span style="font-size:.7em;color:#7c3aed;font-weight:600">オーナー</span>';
+    else h+='<button onclick="removeGlobalAdmin(\''+admins[i]+'\')" style="background:#fde8e8;color:#c0392b;border:none;padding:3px 8px;border-radius:6px;font-size:.75em;cursor:pointer">削除</button>';
+    h+='</div>';
+  }
+  document.getElementById('admin-list').innerHTML=h;
+}
+async function addGlobalAdmin(){
+  var input=document.getElementById('admin-add-email');
+  var email=input.value.trim().toLowerCase();
+  if(!email||email.indexOf('@')===-1){showToast('有効なメールアドレスを入力');return;}
+  var admins=getGlobalAdmins();
+  if(admins.indexOf(email)!==-1){showToast('既に管理者です');return;}
+  admins.push(email);adminConfig.admins=admins;
+  input.value='';renderGlobalAdminList();await saveConfig();showToast(email+' を追加しました');
+}
+async function removeGlobalAdmin(email){
+  var admins=getGlobalAdmins().filter(function(a){return a!==email;});
+  if(!admins.length){showToast('管理者は最低1人必要');return;}
+  adminConfig.admins=admins;renderGlobalAdminList();await saveConfig();showToast(email+' を削除しました');
 }
 
 // ==================== AI Analysis ====================
