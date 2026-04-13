@@ -307,8 +307,8 @@ async function apiFetch(url,opts){
 
 // ==================== Auth ====================
 function initGIS(){
-  tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPES,callback:onTokenResponse});
-  var saved=sessionStorage.getItem('choreia_admin_token');
+  tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPES,callback:onTokenResponse,prompt:''});
+  var saved=localStorage.getItem('choreia_token');
   if(saved){accessToken=saved;restoreSession();}
 }
 async function restoreSession(){
@@ -316,13 +316,17 @@ async function restoreSession(){
   try{
     var about=await apiFetch('https://www.googleapis.com/drive/v3/about?fields=user');
     setUser(about.user);
-    if(isBlockedDomain(currentUser.domain)){accessToken=null;sessionStorage.removeItem('choreia_admin_token');showView('welcome');return;}
+    if(isBlockedDomain(currentUser.domain)){accessToken=null;localStorage.removeItem('choreia_token');showView('welcome');return;}
     showLoggedIn();await findConfig();
-  }catch(e){accessToken=null;sessionStorage.removeItem('choreia_admin_token');showView('welcome');}
+  }catch(e){
+    accessToken=null;localStorage.removeItem('choreia_token');
+    try{tokenClient.requestAccessToken({prompt:''});}
+    catch(e2){showView('welcome');}
+  }
 }
 async function onTokenResponse(resp){
   if(resp.error){showToast('ログインに失敗しました');return;}
-  accessToken=resp.access_token;sessionStorage.setItem('choreia_admin_token',accessToken);
+  accessToken=resp.access_token;localStorage.setItem('choreia_token',accessToken);
   showView('loading');
   try{
     var about=await apiFetch('https://www.googleapis.com/drive/v3/about?fields=user');
@@ -340,7 +344,7 @@ function showLoggedIn(){
 function handleSignIn(){if(!tokenClient){showToast('準備中');return;}tokenClient.requestAccessToken({prompt:'consent'});}
 function handleSignOut(){
   if(accessToken)google.accounts.oauth2.revoke(accessToken);
-  accessToken=null;sessionStorage.removeItem('choreia_admin_token');
+  accessToken=null;localStorage.removeItem('choreia_token');
   adminConfig=null;appData={};
   document.getElementById('auth-out').style.display='';document.getElementById('auth-in').style.display='none';
   showView('welcome');
