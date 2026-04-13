@@ -287,7 +287,8 @@ var APPS=[
   {key:'photos',name:'Photos',icon:'\u{1F4F7}',desc:'写真管理',configFile:'choreia-photos-config.json'},
   {key:'expense',name:'Expense',icon:'\u{1F9FE}',desc:'経費・レシート',configFile:null},
   {key:'forms',name:'Forms',icon:'\u{1F4CB}',desc:'AIフォーム',configFile:null},
-  {key:'books',name:'Books',icon:'\u{1F4DA}',desc:'経理・税金',configFile:null}
+  {key:'books',name:'Books',icon:'\u{1F4DA}',desc:'経理・税金',configFile:null},
+  {key:'track',name:'Track',icon:'\u{1F4CB}',desc:'プロジェクト進捗管理',configFile:'choreia-track-config.json'}
 ];
 
 // ==================== State ====================
@@ -554,7 +555,7 @@ function renderOverview(){
 }
 
 function openApp(key){
-  var urls={flow:'https://choreia.github.io/Flow/',guide:'https://choreia.github.io/Guide/',photos:'https://choreia.github.io/Photos/',expense:'https://choreia.github.io/Expense/',forms:'https://choreia.github.io/Forms/',books:'https://choreia.github.io/Books/'};
+  var urls={flow:'https://choreia.github.io/Flow/',guide:'https://choreia.github.io/Guide/',photos:'https://choreia.github.io/Photos/',expense:'https://choreia.github.io/Expense/',forms:'https://choreia.github.io/Forms/',books:'https://choreia.github.io/Books/',track:'https://choreia.github.io/Track/'};
   if(urls[key])window.open(urls[key],'_blank');
 }
 
